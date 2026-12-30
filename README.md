@@ -48,6 +48,8 @@ Here's an example of what you can do when it's connected to Claude.
 
    After approximately 20 days, you will might need to re-authenticate.
 
+   By default WhatsApp sends only recent messages. To ask for more, set the number of days (1 to 365) before you scan: `WHATSAPP_BRIDGE_HISTORY_DAYS=120 go run .`. WhatsApp decides how much it really sends. It has no effect on a device that is already linked.
+
 3. **Choose which chats the assistant may use**
 
    Nothing is visible until you allow it. The easiest way is the local admin page:

@@ -13,6 +13,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -24,6 +25,7 @@ import (
 
 	"go.mau.fi/whatsmeow"
 	waProto "go.mau.fi/whatsmeow/binary/proto"
+	"go.mau.fi/whatsmeow/store"
 	"go.mau.fi/whatsmeow/store/sqlstore"
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
@@ -819,6 +821,15 @@ func main() {
 		return
 	}
 
+	if days, err := historyDays(os.Getenv("WHATSAPP_BRIDGE_HISTORY_DAYS")); err != nil {
+		logger.Errorf("%v", err)
+		return
+	} else if days > 0 {
+		// Sent only when the device is linked; changing it later needs a new link.
+		store.DeviceProps.RequireFullSync = proto.Bool(true)
+		store.DeviceProps.HistorySyncConfig.FullSyncDaysLimit = proto.Uint32(days)
+	}
+
 	container, err := sqlstore.New(context.Background(), "sqlite3", "file:store/whatsapp.db?_foreign_keys=on", dbLog)
 	if err != nil {
 		logger.Errorf("Failed to connect to database: %v", err)
@@ -1022,6 +1033,18 @@ func GetChatName(client *whatsmeow.Client, messageStore *MessageStore, jid types
 	}
 
 	return name
+}
+
+// historyDays parses WHATSAPP_BRIDGE_HISTORY_DAYS. Empty means WhatsApp's default (recent messages only).
+func historyDays(v string) (uint32, error) {
+	if v == "" {
+		return 0, nil
+	}
+	n, err := strconv.ParseUint(v, 10, 32)
+	if err != nil || n < 1 || n > 365 {
+		return 0, fmt.Errorf("WHATSAPP_BRIDGE_HISTORY_DAYS must be a whole number from 1 to 365")
+	}
+	return uint32(n), nil
 }
 
 // Handle history sync events
